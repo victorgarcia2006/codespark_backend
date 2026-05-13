@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { CoursesModule } from './courses/courses.module';
 import * as dotenv from 'dotenv';
 
 dotenv.config();
@@ -14,7 +15,8 @@ dotenv.config();
   imports: [
     MongooseModule.forRoot(process.env.MONGO_URL),
     AuthModule,
-    UsersModule
+    UsersModule,
+    CoursesModule
   ],
   controllers: [AppController],
   providers: [
