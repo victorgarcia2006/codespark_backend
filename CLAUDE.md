@@ -19,14 +19,24 @@ profesión declarada del usuario.
   decorador `@Public()` para marcar rutas abiertas, decorador `@CurrentUser()`
   para inyectar el usuario autenticado en el request.
 - Mensajes de error genéricos en login (previene enumeración de usuarios).
-- Conexión a MongoDB Atlas: se usa URI directa de replica set (NO
-  `mongodb+srv://`) más la opción `family: 4` dentro de las opciones de
-  `MongooseModule.forRoot()` — nunca en el string de conexión. Esto resuelve
-  fallos de resolución SRV en redes específicas.
-- `MONGO_URL` usa `appName` como query param; el nombre de la DB se parsea de
-  `appName` con fallback al subdominio del host.
-- Nota: `family: 4` es específico de Mongoose/Node — si algún script usa
-  pymongo, ese parámetro no aplica ahí y debe quitarse.
+- Estabilización (Fase 0.5): `ValidationPipe` global (`whitelist` +
+  `forbidNonWhitelisted`), CORS abierto, `@nestjs/config` con validación Joi
+  del entorno al arrancar, y `toJSON` transform en el schema `User` que
+  elimina `password` / `_id` de toda respuesta serializada.
+- Conexión a MongoDB Atlas: `MongooseModule.forRootAsync` con la URI estándar
+  de `MONGO_URL` tal cual (`mongodb+srv://...` o `mongodb://...`), sin opciones
+  adicionales. El workaround de `family: 4` / URI directa de replica set quedó
+  **descartado** — no reintroducirlo.
+
+## Variables de entorno (se exportan en el shell, ver `.env.example`)
+- `MONGO_URL` (**requerida**): URI de conexión a MongoDB Atlas.
+- `JWT_SECRET` (**requerida**): secreto para firmar/verificar los JWT, mínimo
+  16 caracteres. Generar con `openssl rand -base64 32` (o equivalente). Nunca
+  hardcodear ni commitear el valor.
+- El arranque **falla de forma explícita** si `MONGO_URL` o `JWT_SECRET` no
+  están presentes (validación en `src/config/env.validation.ts`).
+- Opcionales: `PORT` (default `3000`), `NODE_ENV` (default `development`),
+  `JWT_EXPIRES_IN` (default `7d`).
 
 ## Reglas de trabajo
 - Antes de escribir código nuevo, explora `src/` y replica los patrones ya
