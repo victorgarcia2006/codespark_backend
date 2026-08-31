@@ -16,7 +16,20 @@ export enum Profession {
   OTRO = 'otro',
 }
 
-@Schema({ timestamps: true })
+@Schema({
+  timestamps: true,
+  toJSON: {
+    virtuals: true,
+    versionKey: false,
+    transform: (_doc, ret: Record<string, unknown>) => {
+      // Nunca exponer el hash de la contraseña en las respuestas.
+      // Añadir aquí cualquier campo sensible futuro (p. ej. gender).
+      delete ret.password;
+      delete ret._id;
+      return ret;
+    },
+  },
+})
 export class User {
   @Prop({ required: true, trim: true })
   name: string;
