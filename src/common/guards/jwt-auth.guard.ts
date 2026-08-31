@@ -25,7 +25,15 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return super.canActivate(context);
   }
 
-  handleError() {
-    throw new UnauthorizedException('Token inválido o expirado');
+  // Hook real de AuthGuard (`handleError` no existe y nunca se ejecutaba).
+  // Se llama tras la estrategia: personaliza el mensaje de error 401.
+  handleRequest<TUser = { userId: string; email: string }>(
+    err: unknown,
+    user: TUser,
+  ): TUser {
+    if (err || !user) {
+      throw new UnauthorizedException('Token inválido o expirado');
+    }
+    return user;
   }
 }
