@@ -14,7 +14,7 @@ dotenv.config();
   imports: [
     MongooseModule.forRoot(process.env.MONGO_URL),
     AuthModule,
-    UsersModule
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [
