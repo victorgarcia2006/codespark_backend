@@ -46,6 +46,27 @@ export class UsersService {
     return user;
   }
 
+  /**
+   * Escribe los contadores de gamificación en el documento User. Lo usa
+   * ProgressModule (el "motor"), no el usuario: PATCH /users/me no los toca.
+   */
+  async updateGameState(
+    id: string,
+    state: Partial<Pick<User, 'xp' | 'lives' | 'streak' | 'lastActivityDate'>>,
+  ): Promise<UserDocument> {
+    const user = isValidObjectId(id)
+      ? await this.userModel
+          .findByIdAndUpdate(id, state, {
+            returnDocument: 'after',
+            runValidators: true,
+          })
+          .exec()
+      : null;
+
+    if (!user) throw new NotFoundException('Usuario no encontrado');
+    return user;
+  }
+
   /** Perfil público de otro usuario, sin campos sensibles. */
   async getPublicProfile(id: string): Promise<PublicUserDto> {
     const user = await this.findById(id);
