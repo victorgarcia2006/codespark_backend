@@ -9,11 +9,7 @@ import 'token_storage.dart';
 /// con baseUrl, timeouts, el [AuthInterceptor] y normalización de errores a
 /// [ApiException].
 class ApiClient {
-  ApiClient({
-    required TokenStorage tokens,
-    void Function()? onUnauthorized,
-    Dio? dio,
-  }) : _dio = dio ?? Dio() {
+  ApiClient({required TokenStorage tokens, Dio? dio}) : _dio = dio ?? Dio() {
     _dio.options
       ..baseUrl = Env.apiBaseUrl
       ..connectTimeout = const Duration(seconds: 10)
@@ -22,17 +18,38 @@ class ApiClient {
       ..validateStatus = (status) => status != null && status < 400;
 
     _dio.interceptors.add(
-      AuthInterceptor(tokens, onUnauthorized: onUnauthorized),
+      AuthInterceptor(tokens, onUnauthorized: () => onUnauthorized?.call()),
     );
   }
 
   final Dio _dio;
+
+  /// Se invoca cuando el backend responde 401 en una petición autenticada.
+  /// Se asigna después de construir el cliente (lo pone AuthModel para forzar
+  /// logout), evitando la dependencia circular cliente ⇄ modelo de sesión.
+  void Function()? onUnauthorized;
 
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? query,
   }) async {
     return _unwrap(() => _dio.get(path, queryParameters: query));
+  }
+
+  /// GET que devuelve un arreglo JSON (p. ej. `/courses/levels`).
+  Future<List<dynamic>> getList(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    try {
+      final res = await _dio.get(path, queryParameters: query);
+      final data = res.data;
+      if (data is List) return data;
+      if (data is Map && data['data'] is List) return data['data'] as List;
+      return const [];
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
   }
 
   Future<Map<String, dynamic>> post(String path, {Object? body}) async {
