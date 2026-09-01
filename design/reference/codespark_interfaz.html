@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeSpark - Interfaz de Aprendizaje</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #f8f4f6 0%, #ede7ea 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #root {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 30px;
+            padding: 20px 0;
+        }
+
+        .phone-mockup {
+            background: white;
+            border-radius: 40px;
+            padding: 15px;
+            box-shadow: 0 25px 50px rgba(104, 33, 56, 0.15);
+            position: relative;
+            max-width: 390px;
+            margin: 0 auto;
+        }
+
+        .phone-screen {
+            background: #fff;
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+            min-height: 750px;
+        }
+
+        .screen-header {
+            background: linear-gradient(135deg, #682138 0%, #8B2E4D 100%);
+            color: white;
+            padding: 50px 20px 20px;
+            position: relative;
+        }
+
+        .app-logo {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 8px;
+        }
+
+        .status-bar {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header-subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .user-progress {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #FFD700 0%, #FFA500 100%);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 12px;
+            border-radius: 12px;
+            flex: 1;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .stat-badge strong {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        .content-area {
+            padding: 20px;
+        }
+
+        .level-card {
+            background: linear-gradient(135deg, #f9f6f7 0%, #ffffff 100%);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .level-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #682138 0%, #B85C7A 100%);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .level-card:hover {
+            border-color: #B85C7A;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(104, 33, 56, 0.15);
+        }
+
+        .level-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .level-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .level-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .level-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: linear-gradient(135deg, #682138 0%, #8B2E4D 100%);
+            box-shadow: 0 4px 10px rgba(104, 33, 56, 0.3);
+        }
+
+        .level-info h3 {
+            color: #682138;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .level-info p {
+            color: #8B2E4D;
+            font-size: 13px;
+        }
+
+        .level-xp {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #682138;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+        }
+
+        .module-list {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(104, 33, 56, 0.1);
+        }
+
+        .module-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            color: #682138;
+            font-size: 14px;
+        }
+
+        .module-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #B85C7A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .module-check.completed {
+            background: linear-gradient(135deg, #682138 0%, #8B2E4D 100%);
+            border-color: #682138;
+            color: white;
+        }
+
+        .exercise-screen {
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin: 20px;
+            box-shadow: 0 10px 30px rgba(104, 33, 56, 0.1);
+        }
+
+        .question-header {
+            color: #682138;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .code-block {
+            background: #2d1b23;
+            color: #f8f4f6;
+            padding: 20px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+
+        .code-keyword {
+            color: #E78FB3;
+        }
+
+        .code-string {
+            color: #FFD700;
+        }
+
+        .code-comment {
+            color: #B85C7A;
+            font-style: italic;
+        }
+
+        .answer-options {
+            margin-top: 20px;
+        }
+
+        .answer-option {
+            background: #f9f6f7;
+            border: 2px solid #E5D5DB;
+            border-radius: 15px;
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .answer-option:hover {
+            border-color: #B85C7A;
+            background: white;
+            transform: translateX(5px);
+        }
+
+        .option-letter {
+            background: linear-gradient(135deg, #682138 0%, #8B2E4D 100%);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .profile-screen .content-area {
+            padding-bottom: 80px;
+        }
+
+        .profile-card {
+            background: linear-gradient(135deg, #682138 0%, #8B2E4D 100%);
+            border-radius: 20px;
+            padding: 25px;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin: 0 auto 15px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .profile-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .profile-profession {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .achievement-badge {
+            background: white;
+            border-radius: 15px;
+            padding: 15px 10px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(104, 33, 56, 0.1);
+        }
+
+        .badge-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .badge-name {
+            font-size: 11px;
+            color: #682138;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 18px;
+            box-shadow: 0 4px 12px rgba(104, 33, 56, 0.1);
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #682138;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #8B2E4D;
+        }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid rgba(104, 33, 56, 0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            border-radius: 0 0 30px 30px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 20px;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover {
+            background: #f9f6f7;
+        }
+
+        .nav-item.active {
+            color: #682138;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        .nav-label {
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .lives-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .heart {
+            font-size: 16px;
+        }
+
+        .streak-flame {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+        }
+
+        .screen-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            margin: 20px 0;
+            color: #682138;
+        }
+
+        .feedback-box {
+            background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+            border-left: 4px solid #4CAF50;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 20px;
+            font-size: 14px;
+            color: #2e7d32;
+        }
+
+        .feedback-box.info {
+            background: linear-gradient(135deg, #E1F5FE 0%, #B3E5FC 100%);
+            border-left-color: #2196F3;
+            color: #01579b;
+        }
+
+        .button-primary {
+            background: linear-gradient(135deg, #682138 0%, #8B2E4D 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            width: calc(100% - 40px);
+            margin: 20px;
+            box-shadow: 0 6px 20px rgba(104, 33, 56, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .button-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(104, 33, 56, 0.4);
+        }
+
+        .button-primary:active {
+            transform: translateY(0);
+        }
+
+        .adaptivity-panel {
+            background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 20px;
+            border-left: 4px solid #FF9800;
+        }
+
+        .adaptivity-title {
+            color: #E65100;
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .adaptivity-content {
+            color: #EF6C00;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .xp-badge {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .mockup-label {
+            text-align: center;
+            color: #682138;
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Pantalla Principal - Niveles
+        const HomeScreen = () => (
+            <div className="phone-screen">
+                <div className="screen-header">
+                    <div className="status-bar">
+                        <span>9:41</span>
+                        <span>📶 🔋</span>
+                    </div>
+                    <svg className="app-logo" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="logoSpark" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style={{stopColor:'#FFD700', stopOpacity:1}} />
+                                <stop offset="100%" style={{stopColor:'#FFA500', stopOpacity:1}} />
+                            </linearGradient>
+                        </defs>
+                        <g transform="translate(64, 64)">
+                            <path d="M -20 -18 L -35 0 L -20 18" 
+                                  stroke="white" 
+                                  strokeWidth="7" 
+                                  strokeLinecap="round" 
+                                  strokeLinejoin="round" 
+                                  fill="none"/>
+                            <line x1="-8" y1="21" x2="8" y2="-21" 
+                                  stroke="white" 
+                                  strokeWidth="7" 
+                                  strokeLinecap="round"/>
+                            <path d="M 20 -18 L 35 0 L 20 18" 
+                                  stroke="white" 
+                                  strokeWidth="7" 
+                                  strokeLinecap="round" 
+                                  strokeLinejoin="round" 
+                                  fill="none"/>
+                        </g>
+                        <g transform="translate(64, 30)">
+                            <path d="M 0 -9 L 2 -2 L 9 0 L 2 2 L 0 9 L -2 2 L -9 0 L -2 -2 Z" 
+                                  fill="url(#logoSpark)"/>
+                        </g>
+                    </svg>
+                    <h1 className="header-title">CodeSpark</h1>
+                    <p className="header-subtitle">Tu camino a programar</p>
+                    
+                    <div className="user-progress">
+                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                            <div>
+                                <div className="lives-indicator">
+                                    <span>❤️ ❤️ ❤️ ❤️ ❤️</span>
+                                </div>
+                            </div>
+                            <div className="streak-flame">
+                                🔥 7 días
+                            </div>
+                        </div>
+                        <div style={{fontSize: '13px', marginTop: '8px', opacity: 0.9}}>
+                            Nivel 2 - Tomando Decisiones
+                        </div>
+                        <div className="progress-bar">
+                            <div className="progress-fill" style={{width: '65%'}}></div>
+                        </div>
+                        <div className="stats-row">
+                            <div className="stat-badge">
+                                <strong>1,300</strong>
+                                <div>XP Total</div>
+                            </div>
+                            <div className="stat-badge">
+                                <strong>18/25</strong>
+                                <div>Lecciones</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="content-area">
+                    <div className="level-card">
+                        <div className="level-header">
+                            <div style={{display: 'flex', gap: '12px', alignItems: 'center'}}>
+                                <div className="level-icon" style={{background: 'linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%)'}}>
+                                    ✓
+                                </div>
+                                <div className="level-info">
+                                    <h3>Nivel 1: De Cero a Código</h3>
+                                    <p>Input/Output + Variables</p>
+                                </div>
+                            </div>
+                            <div className="level-xp">500 XP</div>
+                        </div>
+                        <div className="module-list">
+                            <div className="module-item">
+                                <div className="module-check completed">✓</div>
+                                <span>Haciendo que Python Hable</span>
+                            </div>
+                            <div className="module-item">
+                                <div className="module-check completed">✓</div>
+                                <span>Haciendo Preguntas</span>
+                            </div>
+                            <div className="module-item">
+                                <div className="module-check completed">✓</div>
+                                <span>Haciendo Cálculos</span>
+                            </div>
+                            <div className="module-item">
+                                <div className="module-check completed">✓</div>
+                                <span>Tu Primera App Completa</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="level-card" style={{borderColor: '#B85C7A', background: 'linear-gradient(135deg, #fff 0%, #fef6f8 100%)'}}>
+                        <div className="level-header">
+                            <div style={{display: 'flex', gap: '12px', alignItems: 'center'}}>
+                                <div className="level-icon" style={{background: 'linear-gradient(135deg, #2196F3 0%, #42A5F5 100%)'}}>
+                                    →
+                                </div>
+                                <div className="level-info">
+                                    <h3>Nivel 2: Tomando Decisiones</h3>
+                                    <p>if/elif/else + Operadores</p>
+                                </div>
+                            </div>
+                            <div className="level-xp xp-badge">800 XP</div>
+                        </div>
+                        <div className="module-list">
+                            <div className="module-item">
+                                <div className="module-check completed">✓</div>
+                                <span>Decisiones Simples (if)</span>
+                            </div>
+                            <div className="module-item">
+                                <div className="module-check completed">✓</div>
+                                <span>Dos Caminos (if/else)</span>
+                            </div>
+                            <div className="module-item">
+                                <div className="module-check">⏵</div>
+                                <span style={{fontWeight: 600}}>Múltiples Opciones (elif)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="level-card locked">
+                        <div className="level-header">
+                            <div style={{display: 'flex', gap: '12px', alignItems: 'center'}}>
+                                <div className="level-icon" style={{background: 'linear-gradient(135deg, #FF9800 0%, #FFA726 100%)'}}>
+                                    🔒
+                                </div>
+                                <div className="level-info">
+                                    <h3>Nivel 3: Automatizando Tareas</h3>
+                                    <p>Ciclos for + Listas</p>
+                                </div>
+                            </div>
+                            <div className="level-xp">1,200 XP</div>
+                        </div>
+                    </div>
+
+                    <div className="level-card locked">
+                        <div className="level-header">
+                            <div style={{display: 'flex', gap: '12px', alignItems: 'center'}}>
+                                <div className="level-icon" style={{background: 'linear-gradient(135deg, #9C27B0 0%, #AB47BC 100%)'}}>
+                                    🔒
+                                </div>
+                                <div className="level-info">
+                                    <h3>Nivel 4: Programador Pro</h3>
+                                    <p>Proyectos Completos</p>
+                                </div>
+                            </div>
+                            <div className="level-xp">2,000 XP</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bottom-nav">
+                    <div className="nav-item active">
+                        <div className="nav-icon">🎯</div>
+                        <div className="nav-label">Aprender</div>
+                    </div>
+                    <div className="nav-item">
+                        <div className="nav-icon">🏆</div>
+                        <div className="nav-label">Logros</div>
+                    </div>
+                    <div className="nav-item">
+                        <div className="nav-icon">👤</div>
+                        <div className="nav-label">Perfil</div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // Pantalla de Ejercicio
+        const ExerciseScreen = () => (
+            <div className="phone-screen exercise-screen">
+                <div className="screen-header" style={{padding: '50px 20px 15px'}}>
+                    <div className="status-bar">
+                        <span>9:41</span>
+                        <span>📶 🔋</span>
+                    </div>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                        <div style={{fontSize: '14px', opacity: 0.9}}>
+                            Módulo 2.3 - Ejercicio 1/7
+                        </div>
+                        <div className="lives-indicator">
+                            <span>❤️ ❤️ ❤️ ❤️ 🤍</span>
+                        </div>
+                    </div>
+                    <div className="progress-bar" style={{marginTop: '10px'}}>
+                        <div className="progress-fill" style={{width: '14%'}}></div>
+                    </div>
+                </div>
+
+                <div className="content-area">
+                    <div className="adaptivity-panel">
+                        <div className="adaptivity-title">
+                            🤖 IA adaptativa detectó:
+                        </div>
+                        <div className="adaptivity-content">
+                            Como trabajas en <strong>Recursos Humanos</strong>, personalizamos este ejercicio con ejemplos de evaluación de candidatos.
+                        </div>
+                    </div>
+
+                    <div className="question-card">
+                        <div className="question-header">
+                            Tres categorías de evaluación
+                        </div>
+                        <p style={{color: '#555', fontSize: '14px', marginBottom: '15px'}}>
+                            Observa este código que clasifica candidatos según su puntaje:
+                        </p>
+
+                        <div className="code-block">
+                            <div><span className="code-keyword">puntos</span> = <span className="code-string">85</span></div>
+                            <div style={{marginTop: '8px'}}></div>
+                            <div><span className="code-keyword">if</span> puntos &gt;= <span className="code-string">90</span>:</div>
+                            <div style={{paddingLeft: '20px'}}>    <span className="code-keyword">print</span>(<span className="code-string">"Candidato Excelente"</span>)</div>
+                            <div><span className="code-keyword">elif</span> puntos &gt;= <span className="code-string">70</span>:</div>
+                            <div style={{paddingLeft: '20px'}}>    <span className="code-keyword">print</span>(<span className="code-string">"Candidato Aceptable"</span>)</div>
+                            <div><span className="code-keyword">else</span>:</div>
+                            <div style={{paddingLeft: '20px'}}>    <span className="code-keyword">print</span>(<span className="code-string">"No calificado"</span>)</div>
+                        </div>
+
+                        <div style={{color: '#682138', fontWeight: 600, marginTop: '15px', marginBottom: '10px'}}>
+                            ¿Qué mostrará el programa?
+                        </div>
+
+                        <div className="answer-options">
+                            <div className="answer-option">
+                                <div className="option-letter">A</div>
+                                <div>Candidato Excelente</div>
+                            </div>
+                            <div className="answer-option">
+                                <div className="option-letter">B</div>
+                                <div>Candidato Aceptable</div>
+                            </div>
+                            <div className="answer-option">
+                                <div className="option-letter">C</div>
+                                <div>No calificado</div>
+                            </div>
+                            <div className="answer-option">
+                                <div className="option-letter">D</div>
+                                <div>Error - el código está mal</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button className="button-primary">
+                    VERIFICAR RESPUESTA
+                </button>
+            </div>
+        );
+
+        // Pantalla de Perfil
+        const ProfileScreen = () => (
+            <div className="phone-screen profile-screen">
+                <div className="screen-header" style={{padding: '50px 20px 20px'}}>
+                    <div className="status-bar">
+                        <span>9:41</span>
+                        <span>📶 🔋</span>
+                    </div>
+                    <h1 className="header-title">Mi Perfil</h1>
+                </div>
+
+                <div className="content-area">
+                    <div className="profile-card">
+                        <div className="avatar">👩‍💼</div>
+                        <div className="profile-name">Ana Martínez</div>
+                        <div className="profile-profession">Recursos Humanos</div>
+                        <div style={{marginTop: '15px', fontSize: '13px', opacity: 0.9}}>
+                            🔥 Racha de 7 días • 🏆 Liga Plata
+                        </div>
+                    </div>
+
+                    <h3 style={{color: '#682138', fontSize: '16px', marginBottom: '12px', fontWeight: 600}}>
+                        Logros Desbloqueados
+                    </h3>
+                    
+                    <div className="achievements-grid">
+                        <div className="achievement-badge">
+                            <div className="badge-icon">🎯</div>
+                            <div className="badge-name">Primera Línea</div>
+                        </div>
+                        <div className="achievement-badge">
+                            <div className="badge-icon">💬</div>
+                            <div className="badge-name">Maestro Print</div>
+                        </div>
+                        <div className="achievement-badge">
+                            <div className="badge-icon">🎤</div>
+                            <div className="badge-name">Oyente Activo</div>
+                        </div>
+                        <div className="achievement-badge">
+                            <div className="badge-icon">🧮</div>
+                            <div className="badge-name">Calculador</div>
+                        </div>
+                        <div className="achievement-badge">
+                            <div className="badge-icon">🧠</div>
+                            <div className="badge-name">Decisiones</div>
+                        </div>
+                        <div className="achievement-badge" style={{opacity: 0.3}}>
+                            <div className="badge-icon">🔒</div>
+                            <div className="badge-name">Bloqueado</div>
+                        </div>
+                    </div>
+
+                    <h3 style={{color: '#682138', fontSize: '16px', margin: '20px 0 12px', fontWeight: 600}}>
+                        Estadísticas
+                    </h3>
+
+                    <div className="stats-grid">
+                        <div className="stat-card">
+                            <div className="stat-value">1,300</div>
+                            <div className="stat-label">XP Total</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">7</div>
+                            <div className="stat-label">Racha Actual</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">18</div>
+                            <div className="stat-label">Lecciones</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">92%</div>
+                            <div className="stat-label">Precisión</div>
+                        </div>
+                    </div>
+
+                    <div style={{background: 'linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%)', borderRadius: '15px', padding: '15px', marginTop: '20px', borderLeft: '4px solid #9C27B0'}}>
+                        <div style={{color: '#6A1B9A', fontWeight: 600, fontSize: '13px', marginBottom: '8px'}}>
+                            👩‍💻 Codificadora Destacada
+                        </div>
+                        <div style={{color: '#7B1FA2', fontSize: '12px'}}>
+                            ¡Estás en el Top 10 de programadoras este mes! Sigue así para ganar la insignia "Codificadora del Mes" 🏆
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bottom-nav">
+                    <div className="nav-item">
+                        <div className="nav-icon">🎯</div>
+                        <div className="nav-label">Aprender</div>
+                    </div>
+                    <div className="nav-item">
+                        <div className="nav-icon">🏆</div>
+                        <div className="nav-label">Logros</div>
+                    </div>
+                    <div className="nav-item active">
+                        <div className="nav-icon">👤</div>
+                        <div className="nav-label">Perfil</div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // Componente Principal
+        const App = () => {
+            return (
+                <div>
+                    <h1 style={{textAlign: 'center', color: '#682138', fontSize: '32px', fontWeight: '700', marginBottom: '10px'}}>
+                        CodeSpark - Interfaz de Aprendizaje
+                    </h1>
+                    <p style={{textAlign: 'center', color: '#8B2E4D', marginBottom: '30px'}}>
+                        Sistema Gamificado con IA Adaptativa • Colores IPN
+                    </p>
+                    
+                    <div className="app-container">
+                        <div>
+                            <div className="mockup-label">Pantalla Principal - Niveles</div>
+                            <div className="phone-mockup">
+                                <HomeScreen />
+                            </div>
+                        </div>
+
+                        <div>
+                            <div className="mockup-label">Pantalla de Ejercicio</div>
+                            <div className="phone-mockup">
+                                <ExerciseScreen />
+                            </div>
+                        </div>
+
+                        <div>
+                            <div className="mockup-label">Pantalla de Perfil</div>
+                            <div className="phone-mockup">
+                                <ProfileScreen />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style={{background: 'white', borderRadius: '20px', padding: '30px', margin: '30px 0', maxWidth: '1200px', marginLeft: 'auto', marginRight: 'auto', boxShadow: '0 10px 30px rgba(104, 33, 56, 0.15)'}}>
+                        <h2 style={{color: '#682138', fontSize: '24px', marginBottom: '20px'}}>Características de la Interfaz</h2>
+                        
+                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px'}}>
+                            <div>
+                                <h3 style={{color: '#8B2E4D', fontSize: '16px', marginBottom: '10px'}}>🎨 Paleta de Colores IPN</h3>
+                                <ul style={{color: '#555', fontSize: '14px', lineHeight: '1.8', paddingLeft: '20px'}}>
+                                    <li>Guinda principal: #682138</li>
+                                    <li>Guinda medio: #8B2E4D</li>
+                                    <li>Rosa claro: #B85C7A</li>
+                                    <li>Tonos neutros: #f9f6f7, #E5D5DB</li>
+                                    <li>Acentos dorados: #FFD700, #FFA500</li>
+                                </ul>
+                            </div>
+
+                            <div>
+                                <h3 style={{color: '#8B2E4D', fontSize: '16px', marginBottom: '10px'}}>🎮 Gamificación</h3>
+                                <ul style={{color: '#555', fontSize: '14px', lineHeight: '1.8', paddingLeft: '20px'}}>
+                                    <li>Sistema de vidas (corazones)</li>
+                                    <li>Rachas diarias con fuego</li>
+                                    <li>Puntos XP con animación</li>
+                                    <li>Badges por logros</li>
+                                    <li>Barras de progreso visuales</li>
+                                </ul>
+                            </div>
+
+                            <div>
+                                <h3 style={{color: '#8B2E4D', fontSize: '16px', marginBottom: '10px'}}>🤖 IA Adaptativa</h3>
+                                <ul style={{color: '#555', fontSize: '14px', lineHeight: '1.8', paddingLeft: '20px'}}>
+                                    <li>Ejemplos según profesión</li>
+                                    <li>Panel de personalización</li>
+                                    <li>Ajuste de dificultad</li>
+                                    <li>Pistas progresivas</li>
+                                    <li>Contextos relevantes</li>
+                                </ul>
+                            </div>
+
+                            <div>
+                                <h3 style={{color: '#8B2E4D', fontSize: '16px', marginBottom: '10px'}}>📊 Visualización de Niveles</h3>
+                                <ul style={{color: '#555', fontSize: '14px', lineHeight: '1.8', paddingLeft: '20px'}}>
+                                    <li>Código de colores por nivel</li>
+                                    <li>Iconos distintivos</li>
+                                    <li>Módulos expandibles</li>
+                                    <li>Estado de completado</li>
+                                    <li>Niveles bloqueados/desbloqueados</li>
+                                </ul>
+                            </div>
+
+                            <div>
+                                <h3 style={{color: '#8B2E4D', fontSize: '16px', marginBottom: '10px'}}>👩‍💻 Inclusión Femenina</h3>
+                                <ul style={{color: '#555', fontSize: '14px', lineHeight: '1.8', paddingLeft: '20px'}}>
+                                    <li>Panel "Codificadora Destacada"</li>
+                                    <li>Insignias especiales</li>
+                                    <li>Ranking femenino</li>
+                                    <li>Reconocimientos mensuales</li>
+                                    <li>Motivación personalizada</li>
+                                </ul>
+                            </div>
+
+                            <div>
+                                <h3 style={{color: '#8B2E4D', fontSize: '16px', marginBottom: '10px'}}>💡 Experiencia de Usuario</h3>
+                                <ul style={{color: '#555', fontSize: '14px', lineHeight: '1.8', paddingLeft: '20px'}}>
+                                    <li>Navegación bottom bar</li>
+                                    <li>Transiciones suaves</li>
+                                    <li>Feedback inmediato</li>
+                                    <li>Código con sintaxis coloreada</li>
+                                    <li>Cajas de retroalimentación</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
