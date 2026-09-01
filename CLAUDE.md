@@ -37,9 +37,13 @@ profesión declarada del usuario.
   hay `GEMINI_API_KEY`. Endpoint de evaluación `POST /ai/exercises/:id/evaluate`
   independiente de `/progress/attempts` (Flutter llama a AI y luego a Progress).
   Reintenta con backoff SOLO errores transitorios (503/UNAVAILABLE, timeouts;
-  nunca 4xx) antes de caer al fallback, acotado a 12s totales. Si el usuario
+  nunca 4xx) antes de caer al fallback, acotado a 14s totales. Si el usuario
   vio un enunciado personalizado (caché de `personalizeStatement`),
   `evaluateGuidedCode` juzga contra ESA versión, no contra la genérica.
+  `gemini-3.6-flash` tiene "thinking" siempre activo que consume del mismo
+  presupuesto que la salida → `maxOutputTokens` amplio (2048 en textos cortos)
+  y salvaguarda: `finishReason != STOP` (truncado/bloqueado) se trata como
+  fallo → fallback, nunca se muestra texto cortado.
 
 ## Variables de entorno (la app carga el shell y `.env` git-ignored; ver `.env.example`)
 - `MONGO_URL` (**requerida**): URI de conexión a MongoDB Atlas.
