@@ -105,6 +105,18 @@ Los iconos **críticos de gamificación** (corazones, racha, insignias) usan
 `Icons.*` (Material Icons, siempre en el bundle). El resto sigue con
 `Symbols.*`. Alternativa global: `flutter build ... --no-tree-shake-icons`.
 
+### Icono de launcher (Android)
+
+Generado con `flutter_launcher_icons` (dev dep) desde `flutter_launcher_icons.yaml`:
+- Fuentes: `../design/icon/icon_legacy.png` (cuadrado a sangre) y
+  `../design/icon/icon_foreground.png` (transparente, ya centrado en la zona
+  segura — **no reescalar**).
+- Adaptativo: fondo `#682138` (guinda IPN) + esa marca.
+- Se editó `mipmap-anydpi-v26/ic_launcher.xml` para quitar el `inset` del 16%
+  que mete la herramienta por defecto (la imagen ya viene lista).
+- Regenerar: `cd mobile && dart run flutter_launcher_icons`.
+- `android:label="CodeSpark"` en el manifest (nombre bajo el icono).
+
 ## Estado actual (Fase 7)
 
 Hecho: todo lo anterior + enunciado personalizado por IA, pistas progresivas

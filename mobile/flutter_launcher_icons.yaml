@@ -1,0 +1,16 @@
+# Genera el icono de launcher de CodeSpark a partir de las imágenes de
+# design/icon/ (fuera de mobile/, de ahí los `../`).
+#
+#   cd mobile && dart run flutter_launcher_icons
+#
+# iOS queda fuera (no se persigue build de iOS en este proyecto).
+flutter_launcher_icons:
+  android: true
+  ios: false
+  # Icono cuadrado a sangre completa (legacy / Android < 8).
+  image_path: "../design/icon/icon_legacy.png"
+  # Icono adaptativo (Android 8+): fondo guinda IPN + marca ya centrada y
+  # escalada dentro de la zona segura (no reescalar ni recentrar).
+  adaptive_icon_background: "#682138"
+  adaptive_icon_foreground: "../design/icon/icon_foreground.png"
+  min_sdk_android: 23
