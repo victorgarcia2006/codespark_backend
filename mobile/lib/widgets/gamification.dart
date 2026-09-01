@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../theme/app_colors.dart';
 
@@ -18,10 +17,16 @@ class LivesIndicator extends StatelessWidget {
   final bool onDark;
   final double size;
 
+  /// Coral: contrasta tanto sobre el guinda como sobre superficies claras.
+  static const _heartColor = Color(0xFFFF5A5F);
+
   @override
   Widget build(BuildContext context) {
-    final full = onDark ? Colors.white : AppColors.guinda;
-    final empty = onDark ? Colors.white24 : AppColors.rosaSuave;
+    final empty =
+        onDark ? Colors.white.withValues(alpha: 0.35) : AppColors.rosaSuave;
+    // Se usa Icons.favorite (Material Icons) y no Symbols.favorite: el
+    // subsetting de fuentes de material_symbols_icons deja fuera este glifo
+    // en release. Sigue siendo iconografía Material, no emoji.
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -29,9 +34,8 @@ class LivesIndicator extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 2),
             child: Icon(
-              i < lives ? Symbols.favorite : Symbols.favorite,
-              fill: i < lives ? 1 : 0,
-              color: i < lives ? full : empty,
+              i < lives ? Icons.favorite : Icons.favorite_border,
+              color: i < lives ? _heartColor : empty,
               size: size,
             ),
           ),
@@ -59,8 +63,8 @@ class StreakChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Symbols.local_fire_department,
-              fill: 1, size: 16, color: AppColors.oro),
+          const Icon(Icons.local_fire_department,
+              size: 16, color: AppColors.oro),
           const SizedBox(width: 4),
           Text(
             '$streak ${streak == 1 ? "día" : "días"}',

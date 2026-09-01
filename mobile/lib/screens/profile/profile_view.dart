@@ -197,7 +197,7 @@ class _BadgeStrip extends StatelessWidget {
       children: [
         for (final b in badges)
           Chip(
-            avatar: const Icon(Symbols.workspace_premium,
+            avatar: const Icon(Icons.workspace_premium,
                 size: 18, color: AppColors.oroProfundo),
             label: Text(b.name),
           ),

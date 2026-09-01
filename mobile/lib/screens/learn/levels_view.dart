@@ -74,6 +74,7 @@ class _LevelsViewState extends State<LevelsView> {
                   itemBuilder: (_, i) => _LevelCard(
                     level: course.levels[i],
                     color: _levelColors[i % _levelColors.length],
+                    onReturn: _load,
                   ),
                 ),
               ),
@@ -208,9 +209,14 @@ class _StatBadge extends StatelessWidget {
 }
 
 class _LevelCard extends StatelessWidget {
-  const _LevelCard({required this.level, required this.color});
+  const _LevelCard({
+    required this.level,
+    required this.color,
+    required this.onReturn,
+  });
   final Level level;
   final Color color;
+  final Future<void> Function() onReturn;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +293,10 @@ class _LevelCard extends StatelessWidget {
                   title: Text(m.name,
                       style: Theme.of(context).textTheme.bodyLarge),
                   subtitle: Text('${m.exerciseCount} ejercicios'),
-                  onTap: () => context.push('/module/${m.id}'),
+                  onTap: () async {
+                    await context.push('/module/${m.id}');
+                    await onReturn();
+                  },
                 ),
             ],
           ],
