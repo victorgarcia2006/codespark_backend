@@ -5,6 +5,8 @@ import { AppService } from './app.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
+import { CoursesModule } from './courses/courses.module';
+import { ProgressModule } from './progress/progress.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { envValidationSchema } from './config/env.validation';
@@ -26,6 +28,8 @@ import { envValidationSchema } from './config/env.validation';
     }),
     AuthModule,
     UsersModule,
+    CoursesModule,
+    ProgressModule,
   ],
   controllers: [AppController],
   providers: [
