@@ -36,5 +36,7 @@ export const envValidationSchema = Joi.object({
   // silencio al contenido genérico del ejercicio y nunca rompe el flujo.
   // Obtener en https://aistudio.google.com/ · nunca commitear el valor.
   GEMINI_API_KEY: Joi.string().optional(),
-  GEMINI_MODEL: Joi.string().default('gemini-2.5-flash'),
+  // gemini-2.5-flash y gemini-2.0-flash devuelven 404 para API keys nuevas;
+  // gemini-3.6-flash es el modelo vigente del free tier.
+  GEMINI_MODEL: Joi.string().default('gemini-3.6-flash'),
 });

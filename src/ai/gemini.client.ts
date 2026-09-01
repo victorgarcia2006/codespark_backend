@@ -12,7 +12,8 @@ export interface GenerateOptions {
   maxOutputTokens?: number;
 }
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+// Debe coincidir con el default de GEMINI_MODEL en env.validation.ts.
+const DEFAULT_MODEL = 'gemini-3.6-flash';
 const DEFAULT_TIMEOUT_MS = 8000;
 
 /**

@@ -114,8 +114,5 @@ datos al cambiar de pestaña / volver de un ejercicio.
 Notas:
 - El seed (Fase 2) no tiene ejercicios `multiple_choice` (26, todos
   `guided_code`/`level_project`); la ruta MC está implementada y con tests.
-- El default `GEMINI_MODEL=gemini-2.5-flash` del backend **ya no sirve para
-  API keys nuevas** (Google responde 404 → todo cae al fallback). Para las
-  capturas se levantó el backend con `GEMINI_MODEL=gemini-3.6-flash`. Es un
-  arreglo de backend pendiente (respetar la regla de "revisar cuota antes de
-  cambiar de modelo").
+- El default de `GEMINI_MODEL` en el backend ya es `gemini-3.6-flash`
+  (2.5-flash y 2.0-flash devuelven 404 para API keys nuevas).

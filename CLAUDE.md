@@ -45,7 +45,8 @@ profesión declarada del usuario.
 - El arranque **falla de forma explícita** si `MONGO_URL` o `JWT_SECRET` no
   están presentes (validación en `src/config/env.validation.ts`).
 - `GEMINI_API_KEY` (opcional): habilita el `AiModule`; si falta, degrada en
-  silencio. `GEMINI_MODEL` (default `gemini-2.5-flash`).
+  silencio. `GEMINI_MODEL` (default `gemini-3.6-flash`; 2.5-flash y 2.0-flash
+  devuelven 404 para API keys nuevas).
 - Otros opcionales: `PORT` (default `3000`), `NODE_ENV` (default
   `development`), `JWT_EXPIRES_IN` (default `7d`).
 
