@@ -191,6 +191,30 @@ describe('AiService', () => {
       expect(gemini.generate).toHaveBeenCalledTimes(3);
     });
 
+    it('respuesta truncada (finishReason MAX_TOKENS): fallback sin reintento', async () => {
+      const gemini: FakeGemini = {
+        enabled: true,
+        generate: jest
+          .fn()
+          .mockRejectedValue(new Error('gemini-finish-reason:MAX_TOKENS')),
+      };
+      const { service } = makeService(
+        gemini,
+        guidedExercise,
+        undefined,
+        fastRetry,
+      );
+
+      const res = await service.personalizeStatement(
+        'u1',
+        'ex1',
+        'Recursos Humanos',
+      );
+
+      expect(res).toMatchObject({ personalized: false, source: 'fallback' });
+      expect(gemini.generate).toHaveBeenCalledTimes(1);
+    });
+
     it('reintenta también en timeout de red (AbortError)', async () => {
       const abort = Object.assign(new Error('The operation was aborted'), {
         name: 'AbortError',

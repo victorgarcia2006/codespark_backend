@@ -38,10 +38,27 @@ export interface RetryConfig {
 
 const DEFAULT_RETRY: Required<RetryConfig> = {
   maxAttempts: 3,
+  // El "thinking" siempre activo de gemini-3.6-flash hace que una llamada
+  // legítima tarde 8-12s; con 8s se caía siempre al fallback. 12s por intento
+  // deja terminar esas llamadas y aún permite reintentar un 503 (que falla
+  // rápido). El total queda bajo el receiveTimeout de 15s del cliente móvil.
   backoffMs: [500, 1000],
-  perAttemptTimeoutMs: 6000,
-  totalBudgetMs: 12000,
+  perAttemptTimeoutMs: 12000,
+  totalBudgetMs: 14000,
 };
+
+/**
+ * Presupuesto de salida holgado para los textos cortos de la IA
+ * (`personalizeStatement`, `progressiveHint`).
+ *
+ * `gemini-3.6-flash` tiene "thinking" siempre activo y consume del MISMO límite
+ * que la salida visible. Con el default de 1024 el razonamiento (~300-600
+ * tokens medidos) dejaba muy poco margen y la respuesta se cortaba
+ * (finishReason=MAX_TOKENS). No se puede desactivar el thinking en este modelo
+ * (`thinkingBudget: 0` → 400 INVALID_ARGUMENT), así que se sube el límite total
+ * con margen — el texto visible sigue siendo corto, solo se paga lo generado.
+ */
+const SHORT_TEXT_MAX_OUTPUT_TOKENS = 2048;
 
 export interface AiServiceOverrides {
   cache?: TtlCache<string>;
@@ -92,6 +109,8 @@ export class AiService {
           user: JSON.stringify({ enunciadoGenerico: generic, profesion: prof }),
           temperature: 0.6,
           timeoutMs,
+          maxOutputTokens: SHORT_TEXT_MAX_OUTPUT_TOKENS,
+          label: 'personalize',
         }),
     );
 
@@ -131,6 +150,8 @@ export class AiService {
         }),
         temperature: 0.5,
         timeoutMs,
+        maxOutputTokens: SHORT_TEXT_MAX_OUTPUT_TOKENS,
+        label: 'hint',
       }),
     );
 
@@ -174,6 +195,7 @@ export class AiService {
           json: true,
           temperature: 0.2,
           timeoutMs,
+          label: 'difficulty',
         }),
       60 * 1000, // TTL corto: cambia con el progreso
     );
@@ -252,6 +274,7 @@ export class AiService {
         json: true,
         temperature: 0.1,
         timeoutMs,
+        label: 'evaluate',
       }),
     );
 
@@ -473,7 +496,9 @@ export function isTransientAiError(err: unknown): boolean {
   };
   const msg = String(e.message ?? err);
 
-  if (/gemini-disabled|gemini-empty-response/i.test(msg)) return false;
+  // Centinelas internos: nunca reintentar. Una respuesta truncada
+  // (gemini-finish-reason:MAX_TOKENS) o bloqueada volvería a truncarse igual.
+  if (/gemini-(disabled|empty-response|finish-reason)/i.test(msg)) return false;
 
   const status =
     typeof e.status === 'number'
