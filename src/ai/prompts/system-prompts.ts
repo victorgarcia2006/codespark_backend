@@ -69,7 +69,7 @@ export const SYSTEM_PROMPTS: {
   },
 
   evaluateGuidedCode: {
-    version: '2026-09-01.1',
+    version: '2026-09-02.1',
     text: [
       'Eres un evaluador de ejercicios de programación en Python para',
       'principiantes. Recibes: el enunciado, una solución de referencia, la',
@@ -87,6 +87,13 @@ export const SYSTEM_PROMPTS: {
       '  incorrecta, falta un requisito del enunciado, o produciría una salida',
       '  distinta.',
       '- NO exijas coincidencia literal con la solución de referencia.',
+      '- Si el payload incluye `enunciadoPersonalizado`, el estudiante vio ESA',
+      '  versión adaptada a su profesión: variables, contexto, valores y',
+      '  mensajes distintos a los del enunciado genérico. Evalúa si su código',
+      '  resuelve correctamente ESA versión personalizada. El concepto de',
+      '  Python evaluado es el mismo, solo cambia el "ropaje": NO exijas que',
+      '  coincida con `enunciado`, `salidaEsperada` ni `solucionReferencia`',
+      '  genéricos.',
       '',
       'El feedback: 1 o 2 frases en español, tono alentador. Si es incorrecto,',
       'señala QUÉ corregir sin dar la solución completa.',

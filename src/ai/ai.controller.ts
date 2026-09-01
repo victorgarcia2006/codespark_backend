@@ -33,12 +33,21 @@ export class AiController {
    * luego pasa el `correct` a ProgressModule tal cual está.
    */
   @Post('exercises/:id/evaluate')
-  evaluate(
+  async evaluate(
     @CurrentUser() user: AuthUser,
     @Param() { id }: MongoIdParamDto,
     @Body() dto: EvaluateCodeDto,
   ) {
-    return this.aiService.evaluateGuidedCode(user.userId, id, dto.code);
+    // La profesión (del perfil, no del token) permite evaluar contra la
+    // versión personalizada del enunciado si el usuario la vio.
+    const profile = await this.usersService.findById(user.userId);
+    if (!profile) throw new NotFoundException('Usuario no encontrado');
+    return this.aiService.evaluateGuidedCode(
+      user.userId,
+      id,
+      dto.code,
+      profile.profession,
+    );
   }
 
   /** Enunciado del ejercicio adaptado a la profesión declarada del usuario. */
