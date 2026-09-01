@@ -36,6 +36,10 @@ profesión declarada del usuario.
 - `AiModule` (Fase 4): motor adaptativo con Gemini. Degrada en silencio si no
   hay `GEMINI_API_KEY`. Endpoint de evaluación `POST /ai/exercises/:id/evaluate`
   independiente de `/progress/attempts` (Flutter llama a AI y luego a Progress).
+  Reintenta con backoff SOLO errores transitorios (503/UNAVAILABLE, timeouts;
+  nunca 4xx) antes de caer al fallback, acotado a 12s totales. Si el usuario
+  vio un enunciado personalizado (caché de `personalizeStatement`),
+  `evaluateGuidedCode` juzga contra ESA versión, no contra la genérica.
 
 ## Variables de entorno (la app carga el shell y `.env` git-ignored; ver `.env.example`)
 - `MONGO_URL` (**requerida**): URI de conexión a MongoDB Atlas.
