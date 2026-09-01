@@ -50,12 +50,50 @@ perfil; `oroGradient` para XP/chispa.
 Los mockups **no** cubren login/registro ni la UI de pistas: para esas
 pantallas se usa este mismo sistema de diseño.
 
-## Estado actual (Fase inicial)
+## Arquitectura
 
-Hecho: scaffold, tema, `BaseNotifier`, capa de red (dio + JWT + secure
-storage), splash, `go_router` (splash → login/registro → home), pantallas de
-auth (UI, sin conectar) y shell de `home` con bottom nav.
+- `lib/models/` — DTOs inmutables con `fromJson` (UserProfile, ProgressStats,
+  Level, Exercise/ModuleDetail, AttemptResult, CodeEvaluation).
+- `lib/services/api/` — un cliente por dominio sobre `ApiClient` (dio):
+  `AuthApi`, `UsersApi`, `CoursesApi`, `ProgressApi`, `AiApi`. `ApiClient`
+  normaliza errores a `ApiException` y expone `onUnauthorized` (lo asigna
+  `AuthModel` para forzar logout en 401).
+- `lib/state/` — un `ChangeNotifier` por feature, todos `extends BaseNotifier`:
+  - `AuthModel` — sesión: `bootstrap()`, `login/register/logout`,
+    `forceLogout` (401), `isReady`/`isAuthenticated`. Es el
+    `refreshListenable` del router.
+  - `ProfileModel` — `/progress/me` + edición de perfil (`PATCH /users/me`).
+  - `CourseModel` — niveles y carga de módulo/ejercicio.
+  - `ProgressModel` — vidas/racha/XP en vivo; `submitAttempt()` hace
+    `POST /progress/attempts` y refresca el estado compartido.
+- `lib/core/router.dart` — `redirect` reactivo: sin sesión → `/login`;
+  con sesión → fuera de splash/login/register. El splash solo se ve mientras
+  `AuthModel.bootstrap()` resuelve.
 
-Siguiente: AuthModel (conectar login/registro real), luego CourseModel /
-ProgressModel / ProfileModel y sus pantallas (niveles, ejercicio, perfil)
-según los mockups.
+## Flujo de un intento (pantalla de ejercicio)
+
+1. `guided_code`: el código va a `POST /ai/exercises/:id/evaluate`
+   (`AiApi.evaluate`) → `{correct, feedback, source}`. `multiple_choice`:
+   comparación local contra `choices[i].correct` (el backend incluye el flag).
+2. Con ese `correct`, `ProgressModel.submitAttempt` llama
+   `POST /progress/attempts` (contrato intacto) → `AttemptResult`.
+3. Se muestra la retroalimentación + XP ganado + insignias nuevas y se
+   actualizan corazones/racha en la barra superior.
+
+Sin UI de ligas (fuera del MVP).
+
+## Estado actual (Fase 6)
+
+Hecho: todo lo anterior + login/registro/logout reales, redirect por sesión,
+pantalla de perfil (datos, XP, racha, vidas, edición), niveles con
+bloqueo/avance, y flujo de ejercicio guided_code / multiple_choice de punta a
+punta contra el backend.
+
+Nota: el seed del currículum (Fase 2) no tiene ejercicios `multiple_choice`
+(26 ejercicios, todos `guided_code`/`level_project`). La ruta MC está
+implementada y con tests unitarios; falta contenido MC en el seed para
+probarla en dispositivo.
+
+Siguiente: personalización de enunciado por IA
+(`GET /ai/exercises/:id/personalized-statement`), pistas progresivas
+(`/hint`), y pulido visual contra los mockups.
