@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
+import '../../state/auth_model.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/content_widgets.dart';
 import 'auth_scaffold.dart';
 
-/// Inicio de sesión. UI base con el sistema de diseño de CLAUDE.md (los mockups
-/// no cubren esta pantalla). El envío se conectará con AuthModel en la
-/// siguiente fase.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -20,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -28,14 +29,19 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    // TODO(fase siguiente): AuthModel.login(email, password).
-    context.go('/home');
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    final auth = context.read<AuthModel>();
+    await auth.login(_email.text.trim(), _password.text);
+    if (mounted) setState(() => _busy = false);
+    // En éxito, el redirect de go_router lleva a /home.
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthModel>();
     return AuthScaffold(
       title: 'Hola de nuevo',
       subtitle: 'Continúa tu camino a programar',
@@ -48,6 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
+              enabled: !_busy,
               decoration: const InputDecoration(
                 labelText: 'Correo',
                 prefixIcon: Icon(Symbols.mail),
@@ -60,6 +67,8 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _password,
               obscureText: true,
               autofillHints: const [AutofillHints.password],
+              enabled: !_busy,
+              onFieldSubmitted: (_) => _submit(),
               decoration: const InputDecoration(
                 labelText: 'Contraseña',
                 prefixIcon: Icon(Symbols.lock),
@@ -67,11 +76,30 @@ class _LoginScreenState extends State<LoginScreen> {
               validator: (v) =>
                   (v == null || v.length < 8) ? 'Mínimo 8 caracteres' : null,
             ),
+            if (auth.hasError) ...[
+              const SizedBox(height: AppSpacing.md),
+              FeedbackBox(
+                kind: FeedbackKind.error,
+                message: auth.errorMessage!,
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
-            ElevatedButton(onPressed: _submit, child: const Text('ENTRAR')),
+            ElevatedButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    )
+                  : const Text('ENTRAR'),
+            ),
             const SizedBox(height: AppSpacing.sm),
             TextButton(
-              onPressed: () => context.go('/register'),
+              onPressed: _busy ? null : () => context.go('/register'),
               child: const Text.rich(
                 TextSpan(
                   text: '¿Nuevo aquí? ',

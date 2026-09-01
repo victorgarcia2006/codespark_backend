@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
+import '../../state/auth_model.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/content_widgets.dart';
 import 'auth_scaffold.dart';
 
-/// Registro. La profesión es texto libre (la usa la personalización por IA).
-/// El envío se conectará con AuthModel en la siguiente fase.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -21,6 +22,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _profession = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -31,14 +33,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    // TODO(fase siguiente): AuthModel.register(...).
-    context.go('/home');
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    await context.read<AuthModel>().register(
+          name: _name.text.trim(),
+          email: _email.text.trim(),
+          password: _password.text,
+          profession: _profession.text.trim(),
+        );
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthModel>();
     return AuthScaffold(
       title: 'Crea tu cuenta',
       subtitle: 'Aprende Python con ejemplos de tu profesión',
@@ -50,17 +60,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
+              enabled: !_busy,
               decoration: const InputDecoration(
                 labelText: 'Nombre completo',
                 prefixIcon: Icon(Symbols.person),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().length < 2) ? 'Escribe tu nombre' : null,
+              validator: (v) => (v == null || v.trim().length < 2)
+                  ? 'Escribe tu nombre'
+                  : null,
             ),
             const SizedBox(height: AppSpacing.lg),
             TextFormField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
+              enabled: !_busy,
               decoration: const InputDecoration(
                 labelText: 'Correo',
                 prefixIcon: Icon(Symbols.mail),
@@ -72,6 +85,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextFormField(
               controller: _password,
               obscureText: true,
+              enabled: !_busy,
               decoration: const InputDecoration(
                 labelText: 'Contraseña',
                 prefixIcon: Icon(Symbols.lock),
@@ -84,6 +98,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextFormField(
               controller: _profession,
               textCapitalization: TextCapitalization.sentences,
+              enabled: !_busy,
               decoration: const InputDecoration(
                 labelText: 'Tu profesión u ocupación',
                 prefixIcon: Icon(Symbols.work),
@@ -93,14 +108,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ? 'Cuéntanos a qué te dedicas'
                   : null,
             ),
+            if (auth.hasError) ...[
+              const SizedBox(height: AppSpacing.md),
+              FeedbackBox(
+                kind: FeedbackKind.error,
+                message: auth.errorMessage!,
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
             ElevatedButton(
-              onPressed: _submit,
-              child: const Text('EMPEZAR'),
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    )
+                  : const Text('EMPEZAR'),
             ),
             const SizedBox(height: AppSpacing.sm),
             TextButton(
-              onPressed: () => context.go('/login'),
+              onPressed: _busy ? null : () => context.go('/login'),
               child: const Text.rich(
                 TextSpan(
                   text: '¿Ya tienes cuenta? ',
