@@ -22,7 +22,10 @@ async function bootstrap() {
   app.enableCors();
 
   const config = app.get(ConfigService);
-  const port = config.get<number>('PORT');
-  await app.listen(port);
+  // Railway (y cualquier PaaS) inyecta PORT en runtime; nunca asumir 3000.
+  const port = config.get<number>('PORT') ?? 3000;
+  // Escuchar en 0.0.0.0 y no solo en localhost para que sea alcanzable
+  // desde fuera del contenedor.
+  await app.listen(port, '0.0.0.0');
 }
 bootstrap();

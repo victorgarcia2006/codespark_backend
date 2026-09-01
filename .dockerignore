@@ -1,0 +1,13 @@
+# Allowlist: se ignora TODO el contexto de build y luego se readmite solo lo
+# que la imagen necesita. Así nada inesperado (mobile/, .env, .git, *.md,
+# coverage/, test/, design/, node_modules/, dist/...) entra en la imagen.
+*
+
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!nest-cli.json
+!tsconfig.json
+!tsconfig.build.json
+!src
