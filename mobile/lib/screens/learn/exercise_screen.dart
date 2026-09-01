@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/ai_content.dart';
 import '../../models/attempt_result.dart';
 import '../../models/exercise.dart';
 import '../../services/api/ai_api.dart';
@@ -12,9 +13,12 @@ import '../../state/course_model.dart';
 import '../../state/progress_model.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/ai_panel.dart';
 import '../../widgets/content_widgets.dart';
 import '../../widgets/gamification.dart';
 import 'module_screen.dart';
+
+const _maxHintLevel = 3;
 
 class ExerciseScreen extends StatefulWidget {
   const ExerciseScreen({super.key, required this.exerciseId, this.nav});
@@ -35,6 +39,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   int? _selectedChoice;
   bool _verifying = false;
+
+  // Enunciado personalizado por IA (si el backend lo entrega).
+  String? _personalizedPrompt;
+
+  // Pistas progresivas acumuladas (nivel 1..3).
+  final List<Hint> _hints = [];
+  bool _loadingHint = false;
+  bool _hintFailed = false;
 
   // Resultado del intento evaluado.
   bool? _correct;
@@ -70,6 +82,48 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         _codeCtrl.text = ex.starterCode ?? ex.solutionCode ?? '';
       }
     });
+    if (ex != null) _fetchPersonalized(ex.id);
+  }
+
+  /// Pide el enunciado adaptado a la profesión. Nunca bloquea la UI: el
+  /// genérico ya se ve; si llega uno personalizado, se sustituye. Si falla o
+  /// el backend degrada, no pasa nada visible.
+  Future<void> _fetchPersonalized(String exerciseId) async {
+    try {
+      final result =
+          await context.read<AiApi>().personalizedStatement(exerciseId);
+      if (!mounted) return;
+      if (result.personalized && result.prompt.trim().isNotEmpty) {
+        setState(() => _personalizedPrompt = result.prompt.trim());
+      }
+    } on ApiException {
+      // Silencioso: se conserva el enunciado genérico.
+    }
+  }
+
+  Future<void> _askHint() async {
+    if (_loadingHint || _hints.length >= _maxHintLevel) return;
+    final ex = _exercise!;
+    final level = _hints.length + 1;
+    setState(() {
+      _loadingHint = true;
+      _hintFailed = false;
+    });
+    try {
+      final hint =
+          await context.read<AiApi>().hint(exerciseId: ex.id, level: level);
+      if (!mounted) return;
+      setState(() {
+        _hints.add(hint);
+        _loadingHint = false;
+      });
+    } on ApiException {
+      if (!mounted) return;
+      setState(() {
+        _loadingHint = false;
+        _hintFailed = true;
+      });
+    }
   }
 
   bool get _canVerify {
@@ -179,11 +233,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             builder: (_, p, __) => Padding(
               padding: const EdgeInsets.only(right: AppSpacing.lg),
               child: Center(
-                child: LivesIndicator(
-                  lives: p.lives,
-                  max: p.livesMax,
-                  size: 18,
-                ),
+                child: LivesIndicator(lives: p.lives, max: p.livesMax, size: 18),
               ),
             ),
           ),
@@ -195,10 +245,19 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               ? ErrorRetry(message: _loadError!, onRetry: _load)
               : _ExerciseBody(
                   exercise: ex!,
+                  statement: _personalizedPrompt ?? ex.prompt,
+                  isPersonalized: _personalizedPrompt != null,
                   codeCtrl: _codeCtrl,
                   selectedChoice: _selectedChoice,
                   onChoice: (i) => setState(() => _selectedChoice = i),
                   onCodeChanged: () => setState(() {}),
+                  hints: _hints,
+                  loadingHint: _loadingHint,
+                  hintFailed: _hintFailed,
+                  canAskHint: _supportsVerify(ex) &&
+                      _hints.length < _maxHintLevel &&
+                      _correct == null,
+                  onAskHint: _askHint,
                   correct: _correct,
                   feedback: _feedback,
                   evalSource: _evalSource,
@@ -267,10 +326,17 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 class _ExerciseBody extends StatelessWidget {
   const _ExerciseBody({
     required this.exercise,
+    required this.statement,
+    required this.isPersonalized,
     required this.codeCtrl,
     required this.selectedChoice,
     required this.onChoice,
     required this.onCodeChanged,
+    required this.hints,
+    required this.loadingHint,
+    required this.hintFailed,
+    required this.canAskHint,
+    required this.onAskHint,
     required this.correct,
     required this.feedback,
     required this.evalSource,
@@ -278,10 +344,17 @@ class _ExerciseBody extends StatelessWidget {
   });
 
   final Exercise exercise;
+  final String statement;
+  final bool isPersonalized;
   final TextEditingController codeCtrl;
   final int? selectedChoice;
   final ValueChanged<int> onChoice;
   final VoidCallback onCodeChanged;
+  final List<Hint> hints;
+  final bool loadingHint;
+  final bool hintFailed;
+  final bool canAskHint;
+  final VoidCallback onAskHint;
   final bool? correct;
   final String? feedback;
   final String? evalSource;
@@ -293,9 +366,19 @@ class _ExerciseBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.screenPadding),
       children: [
+        if (isPersonalized) ...[
+          AiPanel(
+            title: 'Adaptado a tu profesión',
+            child: const Text(
+              'Cambiamos el ejemplo por uno de tu área para que se te haga familiar.',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+
         Text(exercise.title, style: t.titleLarge),
         const SizedBox(height: AppSpacing.sm),
-        Text(exercise.prompt, style: t.bodyLarge),
+        Text(statement, style: t.bodyLarge),
         const SizedBox(height: AppSpacing.lg),
 
         if (exercise.displayCode != null && exercise.displayCode!.isNotEmpty) ...[
@@ -328,6 +411,18 @@ class _ExerciseBody extends StatelessWidget {
           _ProjectNote(exercise: exercise),
         ],
 
+        // --- Pistas progresivas ---
+        if (exercise.type != ExerciseType.levelProject && correct == null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _HintSection(
+            hints: hints,
+            loading: loadingHint,
+            failed: hintFailed,
+            canAsk: canAskHint,
+            onAsk: onAskHint,
+          ),
+        ],
+
         if (correct != null) ...[
           const SizedBox(height: AppSpacing.lg),
           FeedbackBox(
@@ -340,6 +435,69 @@ class _ExerciseBody extends StatelessWidget {
           ],
         ],
         const SizedBox(height: AppSpacing.xxxl),
+      ],
+    );
+  }
+}
+
+class _HintSection extends StatelessWidget {
+  const _HintSection({
+    required this.hints,
+    required this.loading,
+    required this.failed,
+    required this.canAsk,
+    required this.onAsk,
+  });
+
+  final List<Hint> hints;
+  final bool loading;
+  final bool failed;
+  final bool canAsk;
+  final VoidCallback onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final h in hints) ...[
+          AiPanel(
+            title: 'Pista ${h.level} de $_maxHintLevel',
+            icon: Symbols.lightbulb,
+            fromFallback: h.usedFallback,
+            child: Text(h.hint),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (failed && hints.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+              'No pudimos traer la pista ahora. Inténtalo de nuevo.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (canAsk)
+          OutlinedButton.icon(
+            onPressed: loading ? null : onAsk,
+            icon: loading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Symbols.lightbulb),
+            label: Text(
+              hints.isEmpty
+                  ? '¿Atorado? Pedir una pista'
+                  : 'Pedir una pista más directa',
+            ),
+          )
+        else if (hints.length >= _maxHintLevel)
+          Text(
+            'Ya viste las 3 pistas. ¡Tú puedes!',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
       ],
     );
   }
@@ -486,13 +644,13 @@ class _RewardRow extends StatelessWidget {
         if (attempt.xpEarned > 0) XpPill(xp: attempt.xpEarned, label: 'XP'),
         if (attempt.streakBonusXp > 0)
           Chip(
-            avatar: const Icon(Symbols.local_fire_department,
-                fill: 1, color: AppColors.oro, size: 18),
+            avatar: const Icon(Icons.local_fire_department,
+                color: AppColors.oro, size: 18),
             label: Text('Bono racha +${attempt.streakBonusXp}'),
           ),
         for (final b in attempt.newBadges)
           Chip(
-            avatar: const Icon(Symbols.workspace_premium, size: 18),
+            avatar: const Icon(Icons.workspace_premium, size: 18),
             label: Text('Insignia: ${b.name}'),
           ),
         if (attempt.alreadyCompleted)
