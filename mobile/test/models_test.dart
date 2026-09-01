@@ -1,3 +1,4 @@
+import 'package:codespark/models/ai_content.dart';
 import 'package:codespark/models/attempt_result.dart';
 import 'package:codespark/models/exercise.dart';
 import 'package:codespark/models/progress_stats.dart';
@@ -112,6 +113,36 @@ void main() {
       final e = CodeEvaluation.fromJson(
           {'correct': false, 'feedback': 'Casi.', 'source': 'fallback'});
       expect(e.usedFallback, isTrue);
+    });
+  });
+
+  group('PersonalizedStatement', () {
+    test('personalized=true trae el enunciado reescrito', () {
+      final p = PersonalizedStatement.fromJson({
+        'prompt': 'Calcula el presupuesto de una campaña de enfermería.',
+        'personalized': true,
+        'source': 'ai',
+      });
+      expect(p.personalized, isTrue);
+      expect(p.prompt, contains('enfermería'));
+    });
+
+    test('fallback => personalized=false', () {
+      final p = PersonalizedStatement.fromJson({
+        'prompt': 'Enunciado genérico',
+        'personalized': false,
+        'source': 'fallback',
+      });
+      expect(p.personalized, isFalse);
+    });
+  });
+
+  group('Hint', () {
+    test('mapea nivel y detecta fallback', () {
+      final h = Hint.fromJson(
+          {'hint': 'Fíjate en print()', 'level': 2, 'source': 'fallback'});
+      expect(h.level, 2);
+      expect(h.usedFallback, isTrue);
     });
   });
 }

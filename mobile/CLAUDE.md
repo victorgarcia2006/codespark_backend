@@ -82,18 +82,40 @@ pantallas se usa este mismo sistema de diseño.
 
 Sin UI de ligas (fuera del MVP).
 
-## Estado actual (Fase 6)
+## Motor adaptativo en la pantalla de ejercicio (Fase 7)
 
-Hecho: todo lo anterior + login/registro/logout reales, redirect por sesión,
-pantalla de perfil (datos, XP, racha, vidas, edición), niveles con
-bloqueo/avance, y flujo de ejercicio guided_code / multiple_choice de punta a
-punta contra el backend.
+- **Enunciado personalizado**: al cargar el ejercicio se pide
+  `GET /ai/exercises/:id/personalized-statement` en segundo plano. El genérico
+  se ve de inmediato; si llega `personalized: true` se sustituye y aparece el
+  panel ámbar "Adaptado a tu profesión" (`AiPanel`). Si falla o degrada, no
+  pasa nada visible.
+- **Pistas progresivas**: botón "¿Atorado? Pedir una pista" →
+  `GET /ai/exercises/:id/hint?level=1..3`. Cada pista se acumula en un
+  `AiPanel` ("Pista N de 3"); spinner solo en el botón, nunca a pantalla
+  completa. Si el backend devolvió el fallback, el panel muestra la nota
+  discreta "Contenido de apoyo (IA no disponible ahora)" — sin error crudo.
+- **Logros**: pestaña "Logros" (`AchievementsView`) lista las insignias de
+  `/progress/me` con categoría y XP; estado vacío cuando no hay ninguna.
 
-Nota: el seed del currículum (Fase 2) no tiene ejercicios `multiple_choice`
-(26 ejercicios, todos `guided_code`/`level_project`). La ruta MC está
-implementada y con tests unitarios; falta contenido MC en el seed para
-probarla en dispositivo.
+## Iconografía y tree-shaking
 
-Siguiente: personalización de enunciado por IA
-(`GET /ai/exercises/:id/personalized-statement`), pistas progresivas
-(`/hint`), y pulido visual contra los mockups.
+`material_symbols_icons` + `--tree-shake-icons` (release) deja fuera algunos
+glifos de forma no determinista (`favorite`, a veces `local_fire_department`).
+Los iconos **críticos de gamificación** (corazones, racha, insignias) usan
+`Icons.*` (Material Icons, siempre en el bundle). El resto sigue con
+`Symbols.*`. Alternativa global: `flutter build ... --no-tree-shake-icons`.
+
+## Estado actual (Fase 7)
+
+Hecho: todo lo anterior + enunciado personalizado por IA, pistas progresivas
+1/2/3 con manejo explícito del fallback, pantalla de logros, y refresco de
+datos al cambiar de pestaña / volver de un ejercicio.
+
+Notas:
+- El seed (Fase 2) no tiene ejercicios `multiple_choice` (26, todos
+  `guided_code`/`level_project`); la ruta MC está implementada y con tests.
+- El default `GEMINI_MODEL=gemini-2.5-flash` del backend **ya no sirve para
+  API keys nuevas** (Google responde 404 → todo cae al fallback). Para las
+  capturas se levantó el backend con `GEMINI_MODEL=gemini-3.6-flash`. Es un
+  arreglo de backend pendiente (respetar la regla de "revisar cuota antes de
+  cambiar de modelo").
