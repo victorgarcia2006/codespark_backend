@@ -21,15 +21,14 @@ void main() {
         .setMockMethodCallHandler(secureStorageChannel, null);
   });
 
-  testWidgets('arranca en el splash con la marca CodeSpark', (tester) async {
+  testWidgets('sin sesión, el arranque termina en la pantalla de login',
+      (tester) async {
     await tester.pumpWidget(const CodeSparkApp());
-    await tester.pump();
-
-    expect(find.text('CodeSpark'), findsOneWidget);
-    expect(find.text('Tu camino a programar'), findsOneWidget);
-
-    // Deja resolver el timer de bootstrap para no dejar timers pendientes.
-    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
+
+    // AuthModel.bootstrap() no encontró token -> redirect a /login.
+    expect(find.text('Hola de nuevo'), findsOneWidget);
+    expect(find.text('ENTRAR'), findsOneWidget);
+    expect(find.text('Correo'), findsOneWidget);
   });
 }
