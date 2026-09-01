@@ -31,4 +31,10 @@ export const envValidationSchema = Joi.object({
   JWT_SECRET: Joi.string().min(16).required(),
 
   JWT_EXPIRES_IN: Joi.string().default('7d'),
+
+  // Motor adaptativo (AiModule). OPCIONAL: si falta, el AiModule degrada en
+  // silencio al contenido genérico del ejercicio y nunca rompe el flujo.
+  // Obtener en https://aistudio.google.com/ · nunca commitear el valor.
+  GEMINI_API_KEY: Joi.string().optional(),
+  GEMINI_MODEL: Joi.string().default('gemini-2.5-flash'),
 });

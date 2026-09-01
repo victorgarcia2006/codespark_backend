@@ -27,23 +27,35 @@ profesión declarada del usuario.
   de `MONGO_URL` tal cual (`mongodb+srv://...` o `mongodb://...`), sin opciones
   adicionales. El workaround de `family: 4` / URI directa de replica set quedó
   **descartado** — no reintroducirlo.
+- `CoursesModule` (Fase 2): schemas `Level` / `CourseModule` / `Exercise`
+  unidos por `code`; endpoints `GET /courses/levels|modules/:id|exercises/:id`;
+  seed idempotente del currículum vía `npm run seed`.
+- `ProgressModule` (Fase 3): `POST /progress/attempts`, `GET /progress/me`;
+  vidas (regen 1/4h, tope 5), rachas (bonos día 1/7/30), insignias auto.
+  Ligas **fuera del MVP**. No cambiar el contrato de `/progress/attempts`.
+- `AiModule` (Fase 4): motor adaptativo con Gemini. Degrada en silencio si no
+  hay `GEMINI_API_KEY`. Endpoint de evaluación `POST /ai/exercises/:id/evaluate`
+  independiente de `/progress/attempts` (Flutter llama a AI y luego a Progress).
 
-## Variables de entorno (se exportan en el shell, ver `.env.example`)
+## Variables de entorno (la app carga el shell y `.env` git-ignored; ver `.env.example`)
 - `MONGO_URL` (**requerida**): URI de conexión a MongoDB Atlas.
 - `JWT_SECRET` (**requerida**): secreto para firmar/verificar los JWT, mínimo
   16 caracteres. Generar con `openssl rand -base64 32` (o equivalente). Nunca
   hardcodear ni commitear el valor.
 - El arranque **falla de forma explícita** si `MONGO_URL` o `JWT_SECRET` no
   están presentes (validación en `src/config/env.validation.ts`).
-- Opcionales: `PORT` (default `3000`), `NODE_ENV` (default `development`),
-  `JWT_EXPIRES_IN` (default `7d`).
+- `GEMINI_API_KEY` (opcional): habilita el `AiModule`; si falta, degrada en
+  silencio. `GEMINI_MODEL` (default `gemini-2.5-flash`).
+- Otros opcionales: `PORT` (default `3000`), `NODE_ENV` (default
+  `development`), `JWT_EXPIRES_IN` (default `7d`).
 
 ## Reglas de trabajo
 - Antes de escribir código nuevo, explora `src/` y replica los patrones ya
   usados en `AuthModule` (estructura de carpetas, guards, decorators, DTOs).
 - Prioriza snippets y pasos concretos sobre reescribir archivos completos
   cuando el cambio es acotado.
-- Variables de entorno se definen en el shell, no en archivos `.env`.
+- Variables de entorno: la app carga `.env` (git-ignored) y el shell;
+  `.env.example` documenta los nombres. Nunca commitear `.env` ni valores.
 - Cada tarea de más de 30 minutos se documenta con la plantilla de ClickUp
   (campos obligatorios primero, opcionales después — mínima fricción).
 - Un commit por unidad lógica de cambio, formato Conventional Commits.

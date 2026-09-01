@@ -15,7 +15,8 @@ import { envValidationSchema } from './config/env.validation';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      ignoreEnvFile: true, // las variables se exportan en el shell, no en .env
+      // Carga .env (git-ignored) además de las variables del shell.
+      ignoreEnvFile: false,
       validationSchema: envValidationSchema,
       validationOptions: { abortEarly: false },
     }),
