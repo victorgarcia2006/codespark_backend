@@ -510,34 +510,28 @@ class _CodeEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.codeBg,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
+    // Campo de entrada normal (fondo claro + borde rosa del InputDecorationTheme
+    // global). NO reutiliza el estilo del bloque de código oscuro: el texto va
+    // en guinda para contrastar sobre el fondo blanco.
+    return TextField(
+      controller: controller,
+      onChanged: (_) => onChanged(),
+      maxLines: null,
+      minLines: 4,
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
+      inputFormatters: [FilteringTextInputFormatter.deny(RegExp('\t'))],
+      style: const TextStyle(
+        fontFamily: 'monospace',
+        fontFamilyFallback: ['Courier New', 'monospace'],
+        color: AppColors.textoFuerte,
+        fontSize: 13.5,
+        height: 1.5,
       ),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: TextField(
-        controller: controller,
-        onChanged: (_) => onChanged(),
-        maxLines: null,
-        minLines: 4,
-        keyboardType: TextInputType.multiline,
-        textInputAction: TextInputAction.newline,
-        inputFormatters: [FilteringTextInputFormatter.deny(RegExp('\t'))],
-        style: const TextStyle(
-          fontFamily: 'monospace',
-          fontFamilyFallback: ['Courier New', 'monospace'],
-          color: AppColors.codeText,
-          fontSize: 13.5,
-          height: 1.5,
-        ),
-        cursorColor: AppColors.oro,
-        decoration: const InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          hintText: 'Escribe tu código Python aquí…',
-          hintStyle: TextStyle(color: Colors.white38),
-        ),
+      cursorColor: AppColors.guinda,
+      decoration: const InputDecoration(
+        hintText: 'Escribe tu código Python aquí…',
+        // hintStyle: se deja el del tema (gris legible sobre blanco).
       ),
     );
   }
