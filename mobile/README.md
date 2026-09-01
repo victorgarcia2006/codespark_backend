@@ -18,8 +18,10 @@ flutter pub get
 flutter run
 ```
 
-Base URL del backend (por defecto `http://10.0.2.2:3000`, que es `localhost`
-del host visto desde el emulador de Android):
+Base URL del backend: por defecto el de producción en Railway
+(`https://codesparkbackend-production.up.railway.app`). Para desarrollo local
+contra un backend en el puerto 3000 (el emulador de Android alcanza el
+`localhost` del host como `10.0.2.2`):
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000

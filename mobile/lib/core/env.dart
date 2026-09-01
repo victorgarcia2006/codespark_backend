@@ -1,15 +1,15 @@
 /// Configuración de entorno de la app.
 ///
-/// El backend NestJS corre por defecto en el puerto 3000. Desde el emulador de
-/// Android, `localhost` del host se alcanza como `10.0.2.2`. Se puede
-/// sobrescribir al compilar:
+/// Por defecto apunta al backend de producción en Railway. Para desarrollo
+/// local se sobrescribe al compilar (el emulador de Android alcanza el
+/// `localhost` del host como `10.0.2.2`):
 ///
 /// ```
-/// flutter run --dart-define=API_BASE_URL=https://api.codespark.example
+/// flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 /// ```
 abstract final class Env {
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
+    defaultValue: 'https://codesparkbackend-production.up.railway.app',
   );
 }
